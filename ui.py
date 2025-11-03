@@ -12,7 +12,7 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 import resource_rc
 
 xdim = 500
-ydim = 680
+ydim = 750
 font_size = 15
 font_sample = "gothic"
 
@@ -56,23 +56,23 @@ class Ui_Dialog(object):
         self.label_6.setGeometry(QtCore.QRect(int(xdim/2) + 10, 310, 190, 23))
         self.label_6.setObjectName("label_6")
         self.checkBox = QtWidgets.QCheckBox(Dialog)
-        self.checkBox.setGeometry(QtCore.QRect(int((xdim-400)/2), 370, 400, 23))
+        self.checkBox.setGeometry(QtCore.QRect(int((xdim-400)/2), 430, 400, 23))
         self.checkBox.setObjectName("checkBox")
         self.pushButton = QtWidgets.QPushButton(Dialog)
-        self.pushButton.setGeometry(QtCore.QRect(int((xdim-400)/2), 410, 400, 30))
+        self.pushButton.setGeometry(QtCore.QRect(int((xdim-400)/2), 470, 400, 30))
         self.pushButton.setObjectName("pushButton")
         self.textBrowser = QtWidgets.QTextBrowser(Dialog)
-        self.textBrowser.setGeometry(QtCore.QRect(int((xdim-400)/2), 450, 400, 101))
+        self.textBrowser.setGeometry(QtCore.QRect(int((xdim-400)/2), 510, 400, 101))
         self.textBrowser.setObjectName("textBrowser")
         self.textBrowser.setFont(QtGui.QFont(font_sample, font_size))
         self.label_7 = QtWidgets.QLabel(Dialog)
-        self.label_7.setGeometry(QtCore.QRect(int((xdim-400)/2), 560, 400, 23))
+        self.label_7.setGeometry(QtCore.QRect(int((xdim-400)/2), 620, 400, 23))
         self.label_7.setObjectName("label_7")
         self.label_8 = QtWidgets.QLabel(Dialog)
-        self.label_8.setGeometry(QtCore.QRect(int((xdim-400)/2), 590, 400, 23))
+        self.label_8.setGeometry(QtCore.QRect(int((xdim-400)/2), 650, 400, 23))
         self.label_8.setObjectName("label_8")
         self.label_9 = QtWidgets.QLabel(Dialog)
-        self.label_9.setGeometry(QtCore.QRect(int((xdim-400)/2), 620, 400, 23))
+        self.label_9.setGeometry(QtCore.QRect(int((xdim-400)/2), 680, 400, 23))
         self.label_9.setObjectName("label_9")
         self.lineEdit_3 = QtWidgets.QLineEdit(Dialog)
         self.lineEdit_3.setGeometry(QtCore.QRect(int((xdim-400)/2), 340, 151, 23))
@@ -80,6 +80,16 @@ class Ui_Dialog(object):
         self.lineEdit_4 = QtWidgets.QLineEdit(Dialog)
         self.lineEdit_4.setGeometry(QtCore.QRect(int(xdim/2) + 10, 340, 190, 23))
         self.lineEdit_4.setObjectName("lineEdit_4")
+        self.doubleSpinBox = QtWidgets.QDoubleSpinBox(Dialog)
+        self.doubleSpinBox.setGeometry(QtCore.QRect(int(xdim/2) + 10, 400, 191, 22))
+        self.doubleSpinBox.setProperty("value", 0.5)
+        self.doubleSpinBox.setObjectName("doubleSpinBox")
+        self.label_10 = QtWidgets.QLabel(Dialog)
+        self.label_10.setGeometry(QtCore.QRect(int(xdim/2) + 10, 370, 190, 23))
+        self.label_10.setObjectName("label_10")
+        self.checkBox_2 = QtWidgets.QCheckBox(Dialog)
+        self.checkBox_2.setGeometry(QtCore.QRect(int((xdim-400)/2), 400, 400, 23))
+        self.checkBox_2.setObjectName("checkBox_2")
 
         self.retranslateUi(Dialog)
         QtCore.QMetaObject.connectSlotsByName(Dialog)
@@ -112,3 +122,7 @@ class Ui_Dialog(object):
         self.lineEdit_3.setFont(QtGui.QFont(font_sample, font_size))
         self.lineEdit_4.setText(_translate("Dialog", "0"))
         self.lineEdit_4.setFont(QtGui.QFont(font_sample, font_size))
+        self.label_10.setText(_translate("Dialog", "k-value"))
+        self.label_10.setFont(QtGui.QFont(font_sample, font_size))
+        self.checkBox_2.setText(_translate("Dialog", "Volatility Breakout"))
+        self.checkBox_2.setFont(QtGui.QFont(font_sample, font_size))

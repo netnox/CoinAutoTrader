@@ -16,6 +16,7 @@ import hmac
 import json
 import time
 import requests
+import datetime
 
 
 doing_job = False
@@ -42,12 +43,27 @@ def get_coin_list():
     return coin_list
 
 
-def get_coin_price(coinTicker):
+def get_current_price(coinTicker):
     coinTicker = coinTicker.lower()
     url = "https://api.coinone.co.kr/ticker/?format=json&currency=" + coinTicker
     response = requests.get(url).text
     price = json.loads(response)["last"]
     return float(price)
+
+
+def get_target_price(coin, k):
+    try:
+        url = "https://api.coinone.co.kr/public/v2/chart/krw/" + coin
+        response = requests.get(url, params={"interval": "1D"}).text
+        data = json.loads(response)
+        last_day = data["charts"][-2]
+        today_open = float(data["charts"][-1]["open"])
+        last_high = float(last_day["high"])
+        last_low = float(last_day["low"])
+        target = today_open + (last_high - last_low) * k
+        return target
+    except:
+        return None
 
 
 def get_encoded_payload(payload):
@@ -110,7 +126,7 @@ def sell_coin(access_token, secret_key, price, qty, coin):
 def buy_all(access_token, secret_key, coin, maxPrice):
     coin = coin.lower()
     krw = get_balance("krw", access_token, secret_key) * 0.998
-    price = get_coin_price(coin)
+    price = get_current_price(coin)
     if price > maxPrice:
         return None, None, None
     qty = krw / price
@@ -128,7 +144,7 @@ def sell_all(access_token, secret_key, coin, minPrice):
     coin = coin.lower()
     qty = get_balance(coin, access_token, secret_key)
     qty -= qty % 0.0001
-    price = get_coin_price(coin)
+    price = get_current_price(coin)
     if price < minPrice:
         return None, None, None
     if qty <= 0:
@@ -143,13 +159,15 @@ def sell_all(access_token, secret_key, coin, minPrice):
 class autoTrader(QThread):
     text_out = pyqtSignal(str)
 
-    def __init__(self, access_token, secret_key, coin, buyPrice, sellPrice):
+    def __init__(self, access_token, secret_key, coin, buyPrice, sellPrice, k_value, volatility_breakout):
         super().__init__()
         self.access_token = access_token
         self.secret_key = secret_key
         self.coin = coin
         self.buyPrice = buyPrice
         self.sellPrice = sellPrice
+        self.k_value = k_value
+        self.volatility_breakout = volatility_breakout
 
     def run(self):
         QtGui.QGuiApplication.processEvents()
@@ -167,6 +185,11 @@ class autoTrader(QThread):
             # print("Stop Auto Trading.\n\n")
             QtGui.QGuiApplication.processEvents()
 
+        target_price = get_target_price(self.coin, self.k_value)
+        if target_price is None:
+            self.text_out.emit("Failed to get target price. Retrying...")
+        else:
+            self.text_out.emit("Target Price Updated: " + str(target_price))
         latest_price = 0
         while doing_job:
             time.sleep(0.5)
@@ -174,11 +197,27 @@ class autoTrader(QThread):
             lastBuyWon = None
             lastSellWon = None
 
-            coinPrice = get_coin_price(self.coin)
+            now = datetime.datetime.now()
+            if now.hour == 0 and now.minute == 0 and now.second <= 10:
+                new_target_price = get_target_price(self.coin, self.k_value)
+                if new_target_price is not None:
+                    target_price = new_target_price
+                    self.text_out.emit("Target Price Updated: " + str(target_price))
+                else:
+                    self.text_out.emit("Failed to update target price. Using previous target price.")
+
+            coinPrice = get_current_price(self.coin)
             if coinPrice != latest_price:
                 self.text_out.emit("Current Price is " + str(coinPrice))
                 # print("Current Price is " + str(coinPrice))
                 latest_price = coinPrice
+
+            if self.volatility_breakout and target_price is not None and coinPrice >= target_price:
+                message, jsn, lastBuyWon = buy_all(self.access_token, self.secret_key, self.coin, coinPrice)
+                if message and message[:20] != latest_message:
+                    self.text_out.emit(message)
+                    latest_message = message[:20]
+
             if coinPrice <= self.buyPrice:
                 QtGui.QGuiApplication.processEvents()
                 message, jsn, lastBuyWon = buy_all(self.access_token, self.secret_key, self.coin, self.buyPrice)
@@ -235,6 +274,8 @@ class WindowClass(Q.QMainWindow, ui_class):
         self.secret_key = ""
         self.buyPrice = 0
         self.sellPrice = 0
+        self.k_value = 0.5
+        self.volatility_breakout = False
 
         # 코인명 콤보박스에 업로드
         self.comboBox.addItems(self.coin_list)
@@ -257,6 +298,8 @@ class WindowClass(Q.QMainWindow, ui_class):
         self.buyPrice = float(self.lineEdit_3.text())
         self.sellPrice = float(self.lineEdit_4.text())
         self.checked = self.checkBox.isChecked()
+        self.k_value = self.doubleSpinBox.value()
+        self.volatility_breakout = self.checkBox_2.isChecked()
 
         if not (self.access_token and self.secret_key and self.buyPrice and self.sellPrice and self.coin and self.checked):
             QtGui.QGuiApplication.processEvents()
@@ -271,7 +314,7 @@ class WindowClass(Q.QMainWindow, ui_class):
             self.pushButton.setText("Start Auto Trading")
             QtGui.QGuiApplication.processEvents()
         # 멀티스레드로 오토트레이딩
-        self.Bot = autoTrader(self.access_token, self.secret_key, self.coin, self.buyPrice, self.sellPrice)
+        self.Bot = autoTrader(self.access_token, self.secret_key, self.coin, self.buyPrice, self.sellPrice, self.k_value, self.volatility_breakout)
         self.Bot.text_out.connect(self.textBrowser.append)
         QtGui.QGuiApplication.processEvents()
         self.Bot.run()
@@ -279,7 +322,7 @@ class WindowClass(Q.QMainWindow, ui_class):
     def set_coin(self):
         self.coin = self.comboBox.currentText()
         if self.coin != "-":
-            currentPrice = get_coin_price(self.coin)
+            currentPrice = get_current_price(self.coin)
         else:
             currentPrice = 0
         QtGui.QGuiApplication.processEvents()
